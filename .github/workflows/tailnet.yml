@@ -48,7 +48,7 @@ jobs:
       - id: pins
         name: pinned Go version (from helpers.lock)
         run: python3 -I -c 'import tomllib; l = tomllib.load(open("helpers.lock", "rb")); print("go=" + next(h for h in l["helpers"] if h["kind"] == "tailnet")["go_version"].removeprefix("go"))' >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ steps.pins.outputs.go }}
           cache: false
@@ -107,7 +107,7 @@ jobs:
           print("go=" + helper["go_version"].removeprefix("go"))
           print("licenses=" + helper["go_licenses_version"])
           PY
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ steps.pins.outputs.go }}
           cache: false
