@@ -84,7 +84,7 @@ tracing-appender.workspace = true
 jiff.workspace = true
 thiserror.workspace = true
 getrandom.workspace = true
-notify = "8"
+notify = "9"
 sysinfo = { version = "0.40", default-features = false, features = ["system", "disk"] }
 tokio-util = { version = "0.7", default-features = false }
 # Away from home: the phone listener and the sealed channel.
