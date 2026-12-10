@@ -10,6 +10,7 @@ use std::sync::Once;
 pub fn ensure_provider() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
+        #[allow(deprecated)] // single ring crypto stack across workspace (Cargo.toml)
         let _ = rustls::crypto::ring::default_provider().install_default();
     });
 }
