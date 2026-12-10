@@ -46,7 +46,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY lemonade.lock ./
-COPY scripts/fetch-lemonade.sh scripts/sha256.sh scripts/
+COPY scripts/fetch-lemonade.sh scripts/sha256.sh scripts/archive.sh scripts/
 RUN scripts/fetch-lemonade.sh \
     && mkdir -p /out \
     && cp -a vendor/lemonade/linux-*/. /out/ \

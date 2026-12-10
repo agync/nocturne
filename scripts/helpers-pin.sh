@@ -17,6 +17,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 source scripts/sha256.sh
+source scripts/archive.sh
 
 write=0
 case "${1:-}" in
@@ -58,11 +59,7 @@ while IFS=$'\t' read -r kind version platform url file member; do
     size=$(stat -c %s "$dir/$file" 2> /dev/null || stat -f %z "$dir/$file")
     member_sum=""
     if [[ -n "$member" ]]; then
-        mkdir -p "$dir/x"
-        case "$file" in
-            *.zip) unzip -q -o "$dir/$file" -d "$dir/x" ;;
-            *) tar -xzf "$dir/$file" -C "$dir/x" ;;
-        esac
+        extract_archive "$dir/$file" "$dir/x"
         member_sum=$(sha256_of "$dir/x/$member")
     fi
     printf '  sha256 %s\n  size   %s\n' "$archive_sum" "$size"

@@ -18,6 +18,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 source scripts/sha256.sh
+source scripts/archive.sh
 
 kind=linux
 dry=0
@@ -141,10 +142,7 @@ say "lemonade archive verified ($sum)"
 
 work=$(mktemp -d "$pkg/extract.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-case "$file" in
-    *.zip) unzip -q "$archive" -d "$work" ;;
-    *) tar -xzf "$archive" -C "$work" ;;
-esac
+extract_archive "$archive" "$work"
 # The archive must hold exactly one top-level folder and no symlinks: the manifest records
 # regular files only, so a link would be shipped unverified.
 entries=$(find "$work" -mindepth 1 -maxdepth 1 | wc -l)
