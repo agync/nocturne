@@ -246,8 +246,17 @@ if [[ " ${targets[*]} " == *" appimage "* ]]; then
     # and record their source packages beside the artefacts.
     appdir=$(find target/release/bundle/appimage -maxdepth 1 -name '*.AppDir' | head -1)
     [[ -n "$appdir" ]] || { printf 'the AppDir was not produced\n' >&2; exit 1; }
-    plugin=${XDG_CACHE_HOME:-$HOME/.cache}/tauri/linuxdeploy-plugin-appimage.AppImage
-    [[ -x "$plugin" ]] || { printf 'missing %s: the Tauri build should have fetched it\n' "$plugin" >&2; exit 1; }
+    tauri_cache=${XDG_CACHE_HOME:-$HOME/.cache}/tauri
+    plugin=""
+    for candidate in \
+        "$tauri_cache/linuxdeploy-plugin-appimage-$appimage_arch/linuxdeploy-plugin-appimage.AppImage" \
+        "$tauri_cache/linuxdeploy-plugin-appimage.AppImage"; do
+        if [[ -x "$candidate" ]]; then
+            plugin=$candidate
+            break
+        fi
+    done
+    [[ -n "$plugin" ]] || { printf 'missing linuxdeploy-plugin-appimage.AppImage under %s: the Tauri build should have fetched it\n' "$tauri_cache" >&2; exit 1; }
     say "AppDir: prune, restore the engine, bundled library licences"
     python3 -I scripts/notices.py --prune-libs "$appdir/usr/lib"
     cp -a "$pkg/lemonade/$platform/." "$appdir/usr/lib/Nocturne/lemonade/"
