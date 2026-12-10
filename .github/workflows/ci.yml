@@ -319,7 +319,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor/lemonade/windows-x86_64
-          key: lemonade-windows-x86_64-${{ hashFiles('lemonade.lock', 'scripts/fetch-lemonade.sh') }}
+          key: lemonade-windows-x86_64-${{ hashFiles('lemonade.lock', 'scripts/fetch-lemonade.sh', 'scripts/archive.sh') }}
       - name: Start the real engine
         if: runner.os == 'Windows'
         run: |
@@ -336,7 +336,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor/lemonade/windows-x86_64
-          key: lemonade-windows-x86_64-${{ hashFiles('lemonade.lock', 'scripts/fetch-lemonade.sh') }}
+          key: lemonade-windows-x86_64-${{ hashFiles('lemonade.lock', 'scripts/fetch-lemonade.sh', 'scripts/archive.sh') }}
 
   # The rust job lints on Linux, where code built for Windows or macOS alone is never compiled.
   # A job of its own, so a test that hangs on a platform does not keep its lint from running.

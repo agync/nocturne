@@ -20,6 +20,7 @@ on:
       - .containerignore
       - scripts/fetch-lemonade.sh
       - scripts/sha256.sh
+      - scripts/archive.sh
       - .github/workflows/container.yml
   # Paths do not apply to tag pushes, so a release tag always builds and publishes.
   push:
@@ -37,6 +38,7 @@ on:
       - ui/**
       - scripts/fetch-lemonade.sh
       - scripts/sha256.sh
+      - scripts/archive.sh
       - .github/workflows/container.yml
   workflow_call:
     inputs:

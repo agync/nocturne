@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 source scripts/sha256.sh
+source scripts/archive.sh
 
 platform="${1:-}"
 if [[ -z "$platform" ]]; then
@@ -36,10 +37,7 @@ curl --fail --location --silent --show-error -o "$tmp/$file" "$base_url/$file"
 
 rm -rf "$dest"
 mkdir -p "$dest"
-case "$file" in
-    *.zip) unzip -q "$tmp/$file" -d "$tmp/x" ;;
-    *) mkdir -p "$tmp/x" && tar -xzf "$tmp/$file" -C "$tmp/x" ;;
-esac
+extract_archive "$tmp/$file" "$tmp/x"
 # The archive holds one top-level directory; flatten it.
 inner=$(find "$tmp/x" -mindepth 1 -maxdepth 1 -type d | head -1)
 cp -a "${inner:-$tmp/x}/." "$dest/"

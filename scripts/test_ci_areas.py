@@ -60,6 +60,7 @@ CASES = (
     ("scripts/away-integration.sh", {"rust", "scripts"} | PACKAGE),
     ("scripts/away-test-programs.sh", {"rust", "scripts"} | PACKAGE),
     ("scripts/fetch-lemonade.sh", {"rust-platforms", "scripts"} | PACKAGE),
+    ("scripts/archive.sh", {"rust-platforms", "scripts"} | PACKAGE),
     ("scripts/check_ui_dist.py", {"scripts", "ui"} | PACKAGE),
     ("scripts/check_tree.py", {"scripts", "ui"} | PACKAGE),
     ("scripts/build-tokens.mjs", {"ui", "ui-platforms", "scripts"} | PACKAGE),

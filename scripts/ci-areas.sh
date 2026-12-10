@@ -35,7 +35,7 @@ declare -A areas=(
     # client from ui/ against the Rust side.
     [rust]="^($rust_side|ui/|scripts/(bindings|away-integration|away-test-programs)\.sh$)"
     # The Windows job starts the real engine that scripts/fetch-lemonade.sh fetches.
-    [rust-platforms]="^($platform|scripts/fetch-lemonade\.sh$)"
+    [rust-platforms]="^($platform|scripts/(fetch-lemonade|archive)\.sh$)"
     # The interface's tests import scripts/build-tokens.mjs and read src-tauri/ and the channel's
     # word list.
     [ui]='^(ui/|src-tauri/|crates/channel/|scripts/(build-tokens\.mjs|check_ui_dist\.py|check_tree\.py)$)'

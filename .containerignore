@@ -12,6 +12,7 @@
 !ui/
 !scripts/fetch-lemonade.sh
 !scripts/sha256.sh
+!scripts/archive.sh
 **/target/
 **/node_modules/
 src-tauri/gen/
