@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.10.0](https://github.com/agync/nocturne/compare/v0.9.2...v0.10.0) (2026-12-11)
+
+
+### Features
+
+* **site:** add the privacy policy page ([bb56cff](https://github.com/agync/nocturne/commit/bb56cff0daade7c0619407df24b00dea665629f4))
+* **site:** link the privacy policy ([72e784c](https://github.com/agync/nocturne/commit/72e784c4432541a0ec55786e00b6dfa2245d2fb8))
+
+
+### Bug Fixes
+
+* **app:** drop duplicate Windows test manifest ([6ee35a0](https://github.com/agync/nocturne/commit/6ee35a0961b8e135f7663fb86169e747addbf43a))
+* **phone:** declare exempt encryption for iOS ([8b83fd0](https://github.com/agync/nocturne/commit/8b83fd03c3810cb8d0b45e4a42456cccb329dd46))
+* **scripts:** extract zips without unzip ([dcba8be](https://github.com/agync/nocturne/commit/dcba8be5c5026185f8810190c3530b98a57c7d05))
+* **scripts:** find Tauri AppImage plugin cache ([7d703d4](https://github.com/agync/nocturne/commit/7d703d4411a5007b2aeeeeffc2f0b6ce5a6d1255))
+* **tls:** allow deprecated ring default provider ([86e2a0f](https://github.com/agync/nocturne/commit/86e2a0fc5198e9187412e1bf1cc35dd626f64d4d))
+
 ## [0.9.2](https://github.com/agync/nocturne/compare/v0.9.1...v0.9.2) (2026-11-26)
 
 
