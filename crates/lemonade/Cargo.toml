@@ -68,7 +68,7 @@ nix = { version = "0.32", default-features = false, features = ["resource", "pro
 # The flag that starts a program without a console window, in the type the job object takes. The
 # version moves with the one process-wrap uses.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_System_Threading"] }
+windows = { version = "0.101", features = ["Win32_System_Threading"] }
 
 [dev-dependencies]
 nocturne-lemonade = { workspace = true, features = ["fake-server"] }
