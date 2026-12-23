@@ -767,6 +767,7 @@ fn only_a_passphrase_age_file_is_a_nocturne_backup() {
 
     // A real age file, but locked to a key rather than a passphrase.
     let keyed = out.path().join("keyed.nocturne");
+    #[allow(deprecated)] // any key that is not a passphrase will do
     let identity = age::x25519::Identity::generate();
     let recipient = identity.to_public();
     let out_file = std::fs::File::create(&keyed).unwrap();

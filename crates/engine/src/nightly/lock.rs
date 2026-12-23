@@ -59,7 +59,9 @@ fn hmac(key: &[u8], parts: &[&[u8]]) -> [u8; 32] {
 impl NightKey {
     /// A new random key.
     pub fn generate() -> Self {
-        Self::from_identity(age::x25519::Identity::generate())
+        #[allow(deprecated)] // nights already kept, and the phone's saved key, are x25519
+        let identity = age::x25519::Identity::generate();
+        Self::from_identity(identity)
     }
 
     fn from_identity(identity: age::x25519::Identity) -> Self {
