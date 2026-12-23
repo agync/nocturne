@@ -72,7 +72,7 @@ they cover all of it. On a pull request, each job runs only when a path it reads
 | `android` | `make ui/install phone/android`, then the plugins' `testDebugUnitTest` and `lintDebug` through Gradle | the phone app's debug APK for arm64, its plugins' JVM tests and Android lint; the APK is kept for 7 days for emulator checks | `phone/`, `crates/channel/`, `ui/src/phone/`, `ui/phone/`, `ui/vite.phone.config.ts`, `ui/package*.json`, `Cargo.*` |
 | `ios` | `make ui/install phone/ios-test` on `macos-15`, with the newest iOS runtime's last iPhone Simulator the image holds | the iPhone app built unsigned for the Simulator, and the calendar, Health and speech plugins' Swift tests in it | as `android` |
 | `android (engine)` | `cargo check -p nocturne-engine -p nocturne-mind -p nocturne-provider -p nocturne-intelligence --target aarch64-linux-android` with the NDK's clang | the engine, the mind, the online provider's client and the reader build for the phone, the engine with its bundled SQLite, without the APK build | `crates/contract/`, `crates/engine/`, `crates/intelligence/`, `crates/mind/`, `crates/provider/`, `.cargo/`, `Cargo.*` |
-| `gate` | | fails when any job above failed or was cancelled; the one job to require | always |
+| `gate` | | passes only when every job above succeeded or was skipped, so a job that never got a runner fails it; the one job to require | always |
 
 The `changed paths` job compares a pull request with its merge base, and its run summary says
 which jobs it chose. The table of areas is `scripts/ci-areas.sh`; `scripts/test_ci_areas.py`
