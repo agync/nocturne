@@ -37,5 +37,8 @@ toml = "1"
 thiserror.workspace = true
 tracing.workspace = true
 
+[dev-dependencies]
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
 [lints]
 workspace = true

@@ -5,7 +5,7 @@
 //! `CREATE_NO_WINDOW`; with it, it gets a console without a window, which the programs it starts
 //! in turn share. A test below keeps every other `Command::new` out of the shipped sources.
 
-use process_wrap::tokio::{CommandWrap, KillOnDrop};
+use process_wrap::tokio::{ChildWrapper, CommandWrap, KillOnDrop};
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = windows::Win32::System::Threading::CREATE_NO_WINDOW.0;
@@ -40,6 +40,12 @@ pub fn group(cmd: tokio::process::Command) -> CommandWrap {
     }
     wrap.wrap(KillOnDrop);
     wrap
+}
+
+/// The program a [`group`] was started for, without the programs it started. Waiting on the group
+/// can last until every one of them has ended, so a crash is noticed by waiting on this.
+pub fn leader(group: &mut dyn ChildWrapper) -> &mut dyn ChildWrapper {
+    group.inner_mut()
 }
 
 #[cfg(test)]

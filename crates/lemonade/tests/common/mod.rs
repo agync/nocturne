@@ -86,6 +86,32 @@ pub fn bound_port(dirs: &Dirs, child: &mut std::process::Child, within: Duration
     }
 }
 
+/// The process the fake left running in its `launch`th run (mode `leak-sleeper`).
+pub fn sleeper_pid(dirs: &Dirs, launch: u32) -> u32 {
+    let path = dirs.cache().join(format!("fake-sleeper-{launch}"));
+    std::fs::read_to_string(path).unwrap().parse().unwrap()
+}
+
+/// Whether a process runs, on any platform. A zombie does not.
+pub fn runs(pid: u32) -> bool {
+    let pid = sysinfo::Pid::from_u32(pid);
+    let mut sys = sysinfo::System::new().unwrap();
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
+    sys.process(pid)
+        .is_some_and(|p| p.status() != sysinfo::ProcessStatus::Zombie)
+}
+
+pub async fn ends(pid: u32, within: Duration) -> bool {
+    let start = Instant::now();
+    while runs(pid) {
+        if start.elapsed() >= within {
+            return false;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    true
+}
+
 /// A port nothing listens on, for "no engine" tests: connecting is refused, always.
 pub const CLOSED_PORT: u16 = 1;
 
