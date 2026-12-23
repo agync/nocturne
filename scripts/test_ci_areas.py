@@ -3,6 +3,7 @@
 import os
 import re
 import subprocess
+import textwrap
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -132,6 +133,14 @@ def workflow_jobs():
     return jobs
 
 
+def gate_step():
+    """The gate's step that judges the results: its text and its `run:` script."""
+    with open(WORKFLOW, encoding="utf-8") as f:
+        step = f.read().split("      - name: Every job passed\n", 1)[1]
+    step = step.split("\n      - name:", 1)[0]
+    return step, textwrap.dedent(step.split("        run: |\n", 1)[1])
+
+
 def areas(*args, paths=()):
     proc = subprocess.run(
         [SCRIPT, *args],
@@ -174,6 +183,34 @@ class Table(unittest.TestCase):
         jobs = workflow_jobs()
         self.assertEqual(jobs["gate"]["if"], "always()")
         self.assertEqual(set(jobs["gate"]["needs"]), set(jobs) - {"gate"})
+
+    def test_the_gate_reads_the_results(self):
+        step = gate_step()[0]
+        self.assertIn("CHANGES: ${{ needs.changes.result }}\n", step)
+        self.assertIn("OUTCOMES: ${{ join(needs.*.result, ' ') }}\n", step)
+
+    def test_the_gate_passes_only_on_success_and_skipped(self):
+        script = gate_step()[1]
+        cases = (
+            ("success", "success success", True),
+            ("success", "success skipped success", True),
+            ("success", "success failure", False),
+            ("success", "success cancelled success", False),
+            # GitHub's result for a job no runner picked up.
+            ("success", "success abandoned success", False),
+            ("success", "success a-result-github-adds-later", False),
+            ("skipped", "skipped skipped", False),
+            ("failure", "failure skipped", False),
+            ("", "", False),
+        )
+        for changes, outcomes, passes in cases:
+            with self.subTest(changes=changes, outcomes=outcomes):
+                env = {"PATH": os.environ["PATH"], "RESULTS": "{}"}
+                env.update(CHANGES=changes, OUTCOMES=outcomes)
+                proc = subprocess.run(
+                    ["bash", "-e", "-c", script], env=env, capture_output=True, text=True
+                )
+                self.assertEqual(proc.returncode == 0, passes, proc.stdout + proc.stderr)
 
     def test_an_unknown_argument_is_refused(self):
         for args in (["--al"], ["--all", "extra"], ["-"], [""], [""]):

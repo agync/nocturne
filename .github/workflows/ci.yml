@@ -871,8 +871,9 @@ jobs:
           cargo check -p nocturne-engine -p nocturne-mind -p nocturne-provider \
             -p nocturne-intelligence --target aarch64-linux-android
 
-  # The one job to require in branch protection: it fails when any job above failed or was
-  # cancelled, and it says what this workflow does not cover. A job that was skipped because its
+  # The one job to require in branch protection: it passes only when every job above succeeded or
+  # was skipped, and it says what this workflow does not cover. Any other result fails it, such as
+  # `abandoned`, which GitHub gives a job no runner picked up. A job that was skipped because its
   # paths did not change counts as passed; if `changes` itself fails, every job waiting on it is
   # skipped and the gate fails on `changes`. Every job above is listed here.
   gate:
@@ -903,15 +904,22 @@ jobs:
       - name: Every job passed
         env:
           RESULTS: ${{ toJSON(needs) }}
-          # Decided by expressions, so the step needs no tools beyond the shell.
-          PASSED: >-
-            ${{ needs.changes.result == 'success'
-            && !contains(needs.*.result, 'failure')
-            && !contains(needs.*.result, 'cancelled') }}
+          CHANGES: ${{ needs.changes.result }}
+          # Joined by an expression, so the step needs no tools beyond the shell.
+          OUTCOMES: ${{ join(needs.*.result, ' ') }}
         run: |
           set -euo pipefail
           echo "$RESULTS"
-          test "$PASSED" = true
+          test "$CHANGES" = success
+          for outcome in $OUTCOMES; do
+            case "$outcome" in
+              success | skipped) ;;
+              *)
+                echo "::error::a job ended as $outcome"
+                exit 1
+                ;;
+            esac
+          done
       - name: What this run did not cover
         if: always()
         run: |
