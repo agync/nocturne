@@ -9,11 +9,7 @@ import type { PhoneCalendar, PhoneFeature, ReadingKind, SyncReceipt } from "../.
  * `needsNewerComputer`: the computer does not list it in its hello.
  */
 export type SourceStatus =
-  | "on"
-  | "notBrought"
-  | "offInSettings"
-  | "stoppedOnComputer"
-  | "needsNewerComputer";
+  "on" | "notBrought" | "offInSettings" | "stoppedOnComputer" | "needsNewerComputer";
 
 /** "Your calendar": which calendars are brought, and notes on each appointment. */
 export interface CalendarSettings {

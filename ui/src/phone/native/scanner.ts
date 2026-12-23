@@ -4,9 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type ScanResult =
-  | { kind: "code"; text: string }
-  | { kind: "cameraOff" }
-  | { kind: "cancelled" };
+  { kind: "code"; text: string } | { kind: "cameraOff" } | { kind: "cancelled" };
 
 type PermissionState = "granted" | "denied" | "prompt" | "prompt-with-rationale";
 

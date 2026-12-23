@@ -19,9 +19,7 @@ export type MindChosen =
 
 /** How much may go online each month. */
 export type MindLimit =
-  | { kind: "none" }
-  | { kind: "things"; count: number }
-  | { kind: "amount"; usd: number };
+  { kind: "none" } | { kind: "things"; count: number } | { kind: "amount"; usd: number };
 
 /** This month so far. */
 export interface MindMonth {
@@ -49,14 +47,7 @@ export type ReadStopped =
 
 /** Why Read now or Read anyway did not start. */
 export type ReadRefused =
-  | "off"
-  | "floor"
-  | "low"
-  | "saver"
-  | "limit"
-  | "trouble"
-  | "offline"
-  | "notAnswering";
+  "off" | "floor" | "low" | "saver" | "limit" | "trouble" | "offline" | "notAnswering";
 
 /**
  * What was kept, being read a few at a time, and the facts the words about it are chosen from:

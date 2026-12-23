@@ -19,13 +19,7 @@ import { type DeviceInfo, fromInfo, type NativeKeyStore, nativeKeyStore } from "
 
 /** How a pairing ended on the Rust side without a paired phone. */
 export type PairFailure =
-  | "refused"
-  | "expired"
-  | "spent"
-  | "badCode"
-  | "badAddress"
-  | "badName"
-  | "noAnswer";
+  "refused" | "expired" | "spent" | "badCode" | "badAddress" | "badName" | "noAnswer";
 
 /** A pairing the Rust side holds, from a scan or a typed code; it commits once. */
 export function nativePairing(): PairingLike {
