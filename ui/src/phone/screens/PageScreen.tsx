@@ -49,10 +49,7 @@ function Lines({ lines, onOpen }: { lines: PageLine[]; onOpen(r: Receipt): void 
 }
 
 export type PageLoad =
-  | { name: "loading" }
-  | { name: "ready"; page: PageView }
-  | { name: "none" }
-  | { name: "failed" };
+  { name: "loading" } | { name: "ready"; page: PageView } | { name: "none" } | { name: "failed" };
 
 /** A page by its day, today when none is given; `attempt` asks again. */
 export function usePage(engine: PhoneEngine, date: string | undefined, attempt: number): PageLoad {
