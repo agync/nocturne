@@ -65,8 +65,7 @@ url.workspace = true
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", default-features = false, features = ["resource", "process"] }
 
-# The flag that starts a program without a console window, in the type the job object takes. The
-# version moves with the one process-wrap uses.
+# The flag that starts a program without a console window.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Win32_System_Threading"] }
 

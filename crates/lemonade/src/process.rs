@@ -32,10 +32,7 @@ pub fn group(cmd: tokio::process::Command) -> CommandWrap {
     wrap.wrap(process_wrap::tokio::ProcessGroup::leader());
     #[cfg(windows)]
     {
-        use windows::Win32::System::Threading::PROCESS_CREATION_FLAGS;
-        wrap.wrap(process_wrap::tokio::CreationFlags(PROCESS_CREATION_FLAGS(
-            CREATE_NO_WINDOW,
-        )));
+        wrap.wrap(process_wrap::tokio::CreationFlags(CREATE_NO_WINDOW));
         wrap.wrap(process_wrap::tokio::JobObject);
     }
     wrap.wrap(KillOnDrop);
@@ -114,7 +111,7 @@ mod tests {
         use process_wrap::tokio::{CreationFlags, JobObject};
         let wrap = group(tokio_command("lemond"));
         assert!(wrap.has_wrap::<JobObject>());
-        let flags = wrap.get_wrap::<CreationFlags>().map(|f| f.0.0);
+        let flags = wrap.get_wrap::<CreationFlags>().map(|f| f.0);
         assert_eq!(flags, Some(CREATE_NO_WINDOW));
     }
 }
