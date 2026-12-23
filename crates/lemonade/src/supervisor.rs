@@ -19,6 +19,7 @@ use crate::config;
 use crate::error::RuntimeError;
 use crate::logpipe::{self, Redactor};
 use crate::online::{self, CloudRoute, OnlineKey, RELAUNCH_IDLE_WAIT_OFF, RELAUNCH_IDLE_WAIT_ON};
+use crate::process::leader;
 use crate::{residency, selection};
 
 const PORT_TRIES: u32 = 5;
@@ -26,8 +27,10 @@ const RESTART_WINDOW: Duration = Duration::from_secs(3600);
 const LIVE_POLL: Duration = Duration::from_millis(100);
 const HUNG_AFTER: u32 = 3;
 /// How long each stage of a stop may take: the request, the wait after it, SIGTERM, SIGKILL.
-/// Together about twelve seconds; quitting cuts the first three short (see [`Stop::quick`]). A process that exits without running `Drop` (as a Tauri
-/// `exit()` does) skips all of this; the engine's own watchdog then ends it, in about six seconds.
+/// Together about twelve seconds, and on Windows two more for a job that will not end; quitting
+/// cuts the first three short (see [`Stop::quick`]). A process that exits without running `Drop`
+/// (as a Tauri `exit()` does) skips all of this; the engine's own watchdog then ends it, in about
+/// six seconds.
 const SHUTDOWN_REQUEST: Duration = Duration::from_secs(2);
 const AFTER_REQUEST: Duration = Duration::from_secs(4);
 const AFTER_TERM: Duration = Duration::from_secs(4);
@@ -1041,7 +1044,7 @@ impl Actor {
         let mut slow = Some(begun + self.opts.start_timeout / 5);
         let mut answered = false;
         loop {
-            if let Ok(Some(status)) = running.child.try_wait() {
+            if let Ok(Some(status)) = leader(running.child.as_mut()).try_wait() {
                 return Err(Launch::Retry(format!("exited early with {status}")));
             }
             if slow.is_some_and(|at| Instant::now() >= at) {
@@ -1109,7 +1112,7 @@ impl Actor {
         loop {
             let wait = next_check.saturating_duration_since(Instant::now());
             tokio::select! {
-                status = running.child.wait() => {
+                status = leader(running.child.as_mut()).wait() => {
                     reap_group(&mut running).await;
                     self.forget_endpoints();
                     self.clear_ready();
@@ -1171,7 +1174,7 @@ impl Actor {
             let _ = running.child.signal(15);
             if wait_exit(running, how.after_term).await.is_none() {
                 let _ = running.child.start_kill();
-                wait_exit(running, AFTER_KILL).await;
+                wait_group(running, AFTER_KILL).await;
             }
         }
         drop(running.stdin.take());
@@ -1283,23 +1286,35 @@ fn windows_path(parent: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> std::ffi
     path
 }
 
+/// The engine's own exit, whether or not a backend it started still runs.
 async fn wait_exit(running: &mut Running, within: Duration) -> Option<()> {
-    tokio::time::timeout(within, running.child.wait())
+    tokio::time::timeout(within, leader(running.child.as_mut()).wait())
         .await
         .ok()
         .map(|_| ())
+}
+
+/// The end of the engine and, on Windows, of everything in its job.
+async fn wait_group(running: &mut Running, within: Duration) {
+    let _ = tokio::time::timeout(within, running.child.wait()).await;
 }
 
 /// Kills the whole group, then makes sure nothing in it is left.
 async fn stop_hard(running: &mut Running) {
     drop(running.stdin.take());
     let _ = running.child.start_kill();
-    let _ = tokio::time::timeout(AFTER_KILL, running.child.wait()).await;
+    wait_group(running, AFTER_KILL).await;
     reap_group(running).await;
 }
 
 /// After the leader is gone, backends it started may linger: end them.
 async fn reap_group(running: &mut Running) {
+    // Nothing lists a job's members here, so the whole job is ended.
+    #[cfg(windows)]
+    {
+        let _ = running.child.start_kill();
+        wait_group(running, AFTER_KILL).await;
+    }
     for _ in 0..40 {
         if group_members(running.pgid).is_empty() {
             return;

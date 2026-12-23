@@ -11,6 +11,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use nocturne_lemonade::process::leader;
 use process_wrap::tokio::ChildWrapper;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::ChildStdin;
@@ -505,7 +506,7 @@ async fn run(
     let mut ticker = tokio::time::interval(opts.rotate_every);
     loop {
         let status = tokio::select! {
-            s = running.child.wait() => s,
+            s = leader(running.child.as_mut()).wait() => s,
             _ = ticker.tick() => {
                 rotate_running(&log, opts.log_limit);
                 continue;
@@ -527,8 +528,9 @@ async fn run(
             Ok(s) => (s.to_string(), s.code()),
             Err(e) => (e.to_string(), None),
         };
-        let tail = tail_of(&mut running).await;
+        // First, so nothing left over holds the output open while its end is read.
         reap_group(&mut running).await;
+        let tail = tail_of(&mut running).await;
         publish(&tx, |s| s.pid = None);
         if !(opts.restart.0)(code, &tail) {
             publish(&tx, |s| s.phase = Phase::Ended(code));
@@ -623,7 +625,7 @@ async fn terminate(running: &mut Running, opts: &SuperviseOptions) -> Result<(),
         write_line(running, line).await;
         // A line that could not be written was not read either: go straight to SIGTERM.
         if running.stdin.is_some()
-            && tokio::time::timeout(opts.stop_wait, running.child.wait())
+            && tokio::time::timeout(opts.stop_wait, leader(running.child.as_mut()).wait())
                 .await
                 .is_ok()
         {
@@ -634,7 +636,7 @@ async fn terminate(running: &mut Running, opts: &SuperviseOptions) -> Result<(),
     }
     #[cfg(unix)]
     let _ = running.child.signal(15);
-    if tokio::time::timeout(opts.grace, running.child.wait())
+    if tokio::time::timeout(opts.grace, leader(running.child.as_mut()).wait())
         .await
         .is_err()
     {
@@ -659,6 +661,12 @@ fn left_over(running: &Running) -> Result<(), HelperError> {
 
 /// After the leader is gone, anything it started in the group is ended too.
 async fn reap_group(running: &mut Running) {
+    // Nothing lists a job's members here, so the whole job is ended.
+    #[cfg(windows)]
+    {
+        let _ = running.child.start_kill();
+        let _ = tokio::time::timeout(Duration::from_secs(5), running.child.wait()).await;
+    }
     for _ in 0..60 {
         if members(running.pgid).is_empty() {
             return;
@@ -671,8 +679,8 @@ async fn reap_group(running: &mut Running) {
     }
 }
 
-/// Live processes of the group, where the platform can say; a Windows job object ends all of
-/// its members when the leader is killed.
+/// Live processes of the group, where the platform can say. On Windows nothing is listed: the
+/// whole job is ended instead.
 pub fn members(pgid: u32) -> Vec<u32> {
     nocturne_lemonade::supervisor::group_members(pgid)
 }

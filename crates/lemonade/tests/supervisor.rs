@@ -220,6 +220,68 @@ async fn a_crash_restarts_with_a_new_port_and_the_client_follows() {
     sup.shutdown().await.unwrap();
 }
 
+/// Health checks are an hour apart, so only the engine's own exit can be what is noticed.
+#[tokio::test]
+async fn a_crash_is_noticed_while_a_program_it_started_still_runs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dirs = common::dirs(tmp.path());
+    common::set_mode(&dirs, "leak-sleeper,crash-first-after-ms=1000");
+    let options = SupervisorOptions {
+        health_interval: Duration::from_secs(3600),
+        ..quick()
+    };
+    let sup = Supervisor::start(dirs.clone(), options).await.unwrap();
+    let mut rx = sup.state();
+    let left = common::sleeper_pid(&dirs, 1);
+    assert!(common::runs(left));
+    wait_state(
+        &mut rx,
+        |s| matches!(s, RuntimeState::Restarting { attempt: 1 }),
+        Duration::from_secs(10),
+    )
+    .await;
+    assert!(
+        common::ends(left, Duration::from_secs(5)).await,
+        "the crash left a program running"
+    );
+    wait_state(
+        &mut rx,
+        |s| ready_port(s).is_some(),
+        Duration::from_secs(10),
+    )
+    .await;
+    sup.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn an_early_exit_is_retried_while_a_program_it_started_still_runs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dirs = common::dirs(tmp.path());
+    let sup = start(&dirs, Some("leak-sleeper,fail-bind-first=1")).await;
+    assert_eq!(common::launch_count(&dirs), 2);
+    let left = common::sleeper_pid(&dirs, 1);
+    assert!(common::ends(left, Duration::from_secs(5)).await);
+    sup.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_stop_does_not_wait_for_a_program_the_engine_left() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dirs = common::dirs(tmp.path());
+    let sup = start(&dirs, Some("leak-sleeper")).await;
+    let left = common::sleeper_pid(&dirs, 1);
+    assert!(common::runs(left));
+    let asked = Instant::now();
+    sup.shutdown().await.unwrap();
+    // Short of the wait after the request, which a stop that waited for it would use up.
+    assert!(
+        asked.elapsed() < Duration::from_secs(4),
+        "{:?}",
+        asked.elapsed()
+    );
+    assert!(common::ends(left, Duration::from_secs(5)).await);
+}
+
 #[tokio::test]
 async fn a_crash_loop_backs_off_then_fails_after_three_restarts() {
     let tmp = tempfile::tempdir().unwrap();

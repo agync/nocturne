@@ -145,7 +145,9 @@ pub fn behave(control: &Value, index: usize) {
             .env("FAKE_ROLE", "sleeper")
             .spawn()
     {
-        write_whole(&exe_dir().join(CHILD_PID_FILE), &child.id().to_string());
+        let pid = child.id().to_string();
+        write_whole(&exe_dir().join(CHILD_PID_FILE), &pid);
+        write_whole(&exe_dir().join(format!("{CHILD_PID_FILE}-{index}")), &pid);
     }
     let runs = control
         .get("crash_runs")

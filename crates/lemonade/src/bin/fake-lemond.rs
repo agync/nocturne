@@ -8,7 +8,8 @@
 //! `download-ms=N`, `free-bytes=N`, `gpu=none|integrated|discrete|nvidia|nvidia-small|intel`, `downloaded=all` (with an
 //! NPU mode, the NPU runtime too; `nvidia` and `nvidia-small` give an 8 and a 4 GB card and its
 //! CUDA backend, `intel` an Intel GPU, which the real engine does not list at all),
-//! `spawn-sleeper` (a helper process that the engine cleans up), `leak-sleeper` (one it leaves),
+//! `spawn-sleeper` (a helper process that the engine cleans up), `leak-sleeper` (one it leaves; both
+//! write its process id to `fake-sleeper-N` in the cache directory, N being the launch),
 //! `say-keys` (its two keys in its log and its errors),
 //! `hang-shutdown`, `no-watchdog`, `ignore-key`, `bad-ws-port`, `half-present`, `pause-lag-ms=N`,
 //! `conflict-first-remove`, `pause-itself-ms=N` (each download stops on its own once, after N ms), `busy-on-first-refusal`
@@ -482,6 +483,11 @@ async fn main() {
     {
         tokio::time::sleep(Duration::from_millis(ms)).await;
     }
+    let sleeper = if modes.contains_key("spawn-sleeper") || modes.contains_key("leak-sleeper") {
+        spawn_sleeper(&cache, launches)
+    } else {
+        None
+    };
     let fail_first = modes
         .get("fail-bind-first")
         .and_then(|v| v.parse::<u64>().ok())
@@ -542,14 +548,6 @@ async fn main() {
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
-    let sleeper = if modes.contains_key("spawn-sleeper") || modes.contains_key("leak-sleeper") {
-        nocturne_lemonade::process::command("sleep")
-            .arg("300")
-            .spawn()
-            .ok()
-    } else {
-        None
-    };
     let leak = modes.contains_key("leak-sleeper");
     let app: Shared = Arc::new(App {
         key,
@@ -708,6 +706,25 @@ fn note_time(cache: &Path, what: &str) {
     {
         let _ = writeln!(file, "{what} {ms}");
     }
+}
+
+/// A process that outlasts any test, by a program every platform has.
+fn spawn_sleeper(cache: &Path, launch: u64) -> Option<std::process::Child> {
+    let (program, args): (_, &[&str]) = if cfg!(windows) {
+        ("ping", &["-n", "300", "127.0.0.1"])
+    } else {
+        ("sleep", &["300"])
+    };
+    let child = nocturne_lemonade::process::command(program)
+        .args(args)
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .ok()?;
+    let _ = std::fs::write(
+        cache.join(format!("fake-sleeper-{launch}")),
+        child.id().to_string(),
+    );
+    Some(child)
 }
 
 async fn health(State(app): State<Shared>) -> Json<Value> {

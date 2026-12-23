@@ -33,6 +33,15 @@ fn command(sb: &Sandbox) -> (HelperCommand, SuperviseOptions) {
     (cmd, opts)
 }
 
+/// Whether a process runs, on any platform. A zombie does not.
+fn runs(pid: u32) -> bool {
+    let pid = sysinfo::Pid::from_u32(pid);
+    let mut sys = sysinfo::System::new().unwrap();
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
+    sys.process(pid)
+        .is_some_and(|p| p.status() != sysinfo::ProcessStatus::Zombie)
+}
+
 async fn gave_up(sup: &Supervisor) {
     let mut rx = sup.subscribe();
     tokio::time::timeout(Duration::from_secs(30), async {
@@ -125,6 +134,31 @@ async fn stop_leaves_no_process_in_group() {
                 .is_ok_and(|s| s.contains(") Z")),
         "the child outlived the stop"
     );
+}
+
+#[tokio::test]
+async fn a_crash_is_noticed_while_a_program_it_started_still_runs() {
+    let sb = Sandbox::new("crash-child");
+    let (cmd, opts) = command(&sb);
+    sb.control(
+        "c",
+        json!({"mode": "crash", "crash_runs": 1, "crash_after_ms": 2000, "spawn_child": true}),
+    );
+    let sup = Supervisor::start(cmd, opts).await.unwrap();
+    let file = sb.bin_file("c", "fake-child-pid-1");
+    let mut left = None;
+    until("the child", 20, || {
+        left = std::fs::read_to_string(&file)
+            .ok()
+            .and_then(|s| s.trim().parse().ok());
+        left.is_some()
+    })
+    .await;
+    let left = left.unwrap();
+    assert!(runs(left));
+    until("the second run", 30, || sup.state().generation == 2).await;
+    until("the child's end", 5, || !runs(left)).await;
+    sup.stop().await.unwrap();
 }
 
 #[tokio::test]
